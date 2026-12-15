@@ -7,9 +7,7 @@ public class Robot extends TimedRobot {
   public Robot() {}
 
   @Override
-  public void robotInit() {
-    Logger.start();
-  }
+  public void robotInit() {}
 
   @Override
   public void disabledInit() {}
