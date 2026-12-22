@@ -22,8 +22,6 @@ public class ElevatorSubsystem extends SubsystemBase{
 
     private final SparkClosedLoopController elevatorPID = elevatorMotor.getClosedLoopController();
 
-    private double targetheight = elevatorConstants.kbottomHeight;
-
     private static final double spoolDiameterMeters = Units.inchesToMeters(1.75);
     private static final double spoolCircumference = Math.PI * spoolDiameterMeters;
     private static final double stageMultiplier = 2.0;
@@ -48,6 +46,12 @@ public class ElevatorSubsystem extends SubsystemBase{
         kA(elevatorConstants.kA).
         kS(elevatorConstants.kS);
 
+        elevatorConfig.softLimit.
+        forwardSoftLimit(elevatorConstants.ktopHeight).
+        reverseSoftLimit(elevatorConstants.kbottomHeight).
+        forwardSoftLimitEnabled(true).
+        reverseSoftLimitEnabled(true);
+
         elevatorConfig.encoder.
         positionConversionFactor(metersPerMotorRotation).
         velocityConversionFactor(metersPerMotorRotation/60);
@@ -62,15 +66,20 @@ public class ElevatorSubsystem extends SubsystemBase{
         return elevatorEncoder.getPosition();
     }
 
+    public double getVelocity(){
+        return elevatorEncoder.getVelocity();
+    }
+
     public int getState(){
         double currentPosition = getHeight();
         if(currentPosition<elevatorConstants.kmiddleHeight){
-            return state = 0;
+            state = 0;
         }else if(currentPosition>elevatorConstants.kmiddleHeight&&currentPosition<elevatorConstants.ktopHeight){
-            return state = 1;
+            state = 1;
         }else{
-            return state = 2;
+            state = 2;
         }
+        return state;
     }
 
     public void goToBottom(){
@@ -113,14 +122,23 @@ public class ElevatorSubsystem extends SubsystemBase{
             state=0;
             break;
         }
-    }   
+    } 
+
+    public void stop(){
+        elevatorMotor.stopMotor();
+    }
+    
+    public boolean isRunning(){
+        return Math.abs(getVelocity())>0.5;
+    }
 
     @Override
     public void periodic(){
 
-        SmartDashboard.putNumber("elevator/height:", getHeight());
-        SmartDashboard.putNumber("elevator/targetHeight:", targetheight);
+        SmartDashboard.putNumber("elevator/height:", getHeight());   
+        SmartDashboard.putNumber("elevator/velocity", getVelocity());
         SmartDashboard.putNumber("elevator/state:", getState());
-    }
 
+        SmartDashboard.putBoolean("elevator/isRunning", isRunning());
+    }
 }
